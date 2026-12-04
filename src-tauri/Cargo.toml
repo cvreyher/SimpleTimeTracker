@@ -1,6 +1,6 @@
 [package]
 name = "simple-time-tracker"
-version = "0.1.0"
+version = "0.2.0"
 description = "Simple Time Tracker"
 authors = ["you"]
 license = ""
