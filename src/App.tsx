@@ -5,13 +5,15 @@ import { FloatingNav } from "@/components/tracker/floating-nav";
 import { UpdateDialog } from "@/components/tracker/update-dialog";
 import { TrackerProvider, useTrackerContext } from "@/hooks/tracker-context";
 import { HistoryPage } from "@/pages/history-page";
+import { DashboardPage } from "@/pages/dashboard-page";
+import { ProjectPage } from "@/pages/project-page";
+import { SettingsPage } from "@/pages/settings-page";
 import { StatsPage } from "@/pages/stats-page";
-import { TimerPage } from "@/pages/timer-page";
 
 const TITLES: Record<string, string> = {
-  "/": "Timer",
   "/stats": "Statistics",
   "/history": "History",
+  "/settings": "Settings",
 };
 
 function Layout() {
@@ -36,14 +38,16 @@ function Layout() {
   return (
     <div className="min-h-svh">
       <main className="mx-auto max-w-3xl px-5 pt-8 pb-32">
-        <header className="mb-6 flex items-baseline justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">{TITLES[pathname] ?? "Simple Time Tracker"}</h1>
-          {dataDir && (
-            <span className="truncate text-xs text-muted-foreground" title={dataDir}>
-              {dataDir}
-            </span>
-          )}
-        </header>
+        {TITLES[pathname] && (
+          <header className="mb-6 flex items-baseline justify-between gap-4">
+            <h1 className="font-display text-2xl font-medium tracking-tight">{TITLES[pathname]}</h1>
+            {dataDir && pathname !== "/settings" && (
+              <span className="truncate text-xs text-muted-foreground" title={dataDir}>
+                {dataDir}
+              </span>
+            )}
+          </header>
+        )}
         <div className="animate-in fade-in slide-in-from-bottom-1 duration-200" key={pathname}>
           <Outlet />
         </div>
@@ -57,9 +61,11 @@ const router = createHashRouter([
   {
     element: <Layout />,
     children: [
-      { index: true, element: <TimerPage /> },
+      { index: true, element: <DashboardPage /> },
+      { path: "projects/:id", element: <ProjectPage /> },
       { path: "stats", element: <StatsPage /> },
       { path: "history", element: <HistoryPage /> },
+      { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <Navigate replace to="/" /> },
     ],
   },

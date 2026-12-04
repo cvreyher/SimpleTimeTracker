@@ -1,6 +1,7 @@
 import { Delete02Icon, PencilEdit02Icon, PlayIcon, StopIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CSSProperties } from "react";
+import { Link } from "react-router";
 
 import { Button } from "@/components/button/components/button";
 import type { Project } from "@/lib/api";
@@ -55,7 +56,12 @@ export function ProjectRow({
         }}
       />
       <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold tracking-tight">{project.name}</div>
+        <Link
+          className="block truncate font-semibold tracking-tight underline-offset-4 outline-none hover:underline focus-visible:underline"
+          to={`/projects/${project.id}`}
+        >
+          {project.name}
+        </Link>
         <div className="text-xs text-muted-foreground tabular-nums">
           {isRunning ? (
             <span className="font-mono text-foreground">{formatClock(runningMs)}</span>
