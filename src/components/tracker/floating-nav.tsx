@@ -1,8 +1,9 @@
 import {
   ChartHistogramIcon,
-  Clock01Icon,
   ComputerIcon,
+  Home01Icon,
   Moon02Icon,
+  Settings02Icon,
   Sun03Icon,
   TimeQuarterPassIcon,
 } from "@hugeicons/core-free-icons";
@@ -17,9 +18,10 @@ import { useNow } from "@/hooks/use-tracker";
 import { formatClock } from "@/lib/format";
 
 const ITEMS: { to: string; label: string; icon: IconSvgElement }[] = [
-  { to: "/", label: "Timer", icon: Clock01Icon },
+  { to: "/", label: "Home", icon: Home01Icon },
   { to: "/stats", label: "Stats", icon: ChartHistogramIcon },
   { to: "/history", label: "History", icon: TimeQuarterPassIcon },
+  { to: "/settings", label: "Settings", icon: Settings02Icon },
 ];
 
 const THEMES = [
@@ -154,7 +156,7 @@ export function FloatingNav() {
                 className="ml-1 flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap text-white tabular-nums transition-[background-color] duration-300"
                 style={{ backgroundColor: runningProject.color }}
                 title={`${runningProject.name} is running`}
-                to="/"
+                to={`/projects/${runningProject.id}`}
               >
                 <span className="size-1.5 animate-pulse rounded-full bg-white" />
                 <span className="font-mono">{formatClock(now - running.startAt)}</span>

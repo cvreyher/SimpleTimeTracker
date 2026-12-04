@@ -1,87 +1,130 @@
-import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { Calendar01Icon, Calendar03Icon, Calendar04Icon, InfinityIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useMemo } from "react";
+import { useSearchParams } from "react-router";
 
-import { Button } from "@/components/button/components/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/alert/components/alert";
+import { IconTabs, IconTabsList, IconTabsTrigger } from "@/components/icon-tabs/components/icon-tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select/components/select";
+import { ActivityPanel } from "@/components/tracker/activity-panel";
+import { EntryList } from "@/components/tracker/entry-list";
 import { useTrackerContext } from "@/hooks/tracker-context";
-import { api, type Entry } from "@/lib/api";
-import { formatDuration } from "@/lib/format";
+import { useMinute } from "@/hooks/use-tracker";
+import { addDays, entryEnd, startOfDay, startOfWeek } from "@/lib/analytics";
 
-const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const RANGES = {
+  week: { label: "Week", long: "This week", icon: Calendar01Icon },
+  month: { label: "30 days", long: "Last 30 days", icon: Calendar03Icon },
+  year: { label: "Year", long: "Last 12 months", icon: Calendar04Icon },
+  all: { label: "All", long: "All time", icon: InfinityIcon },
+} as const;
+
+type Range = keyof typeof RANGES;
+
+
+function rangeStart(range: Range, now: number, firstEntry: number) {
+  const today = startOfDay(now);
+  if (range === "week") return startOfWeek(now);
+  if (range === "month") return addDays(today, -29);
+  if (range === "year") return addDays(today, -364);
+  return startOfDay(Math.min(firstEntry, now));
+}
 
 export function HistoryPage() {
-  const { projects, running, stats } = useTrackerContext();
-  const [entries, setEntries] = useState<Entry[]>([]);
+  const t = useTrackerContext();
+  const minute = useMinute(t.running !== null);
+  const [params, setParams] = useSearchParams();
+  const range = (params.get("range") as Range) in RANGES ? (params.get("range") as Range) : "week";
+  const projectFilter = params.get("project") ?? "all";
 
-  // Reload whenever the tracker state changes (start/stop/delete).
-  useEffect(() => {
-    void api.entries().then(setEntries);
-  }, [running, stats]);
-
-  const byDay = useMemo(() => {
-    const groups = new Map<string, Entry[]>();
-    for (const e of entries) {
-      const key = dayFormat.format(e.startAt);
-      groups.set(key, [...(groups.get(key) ?? []), e]);
-    }
-    return [...groups];
-  }, [entries]);
-
-  async function remove(id: number) {
-    try {
-      await api.deleteEntry(id);
-      setEntries((list) => list.filter((e) => e.id !== id));
-      toast.success("Entry deleted");
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
+  function update(key: string, value: string, fallback: string) {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === fallback) next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
   }
 
-  if (entries.length === 0) {
-    return <p className="pt-12 text-center text-sm text-muted-foreground">No time tracked yet.</p>;
-  }
+  const data = useMemo(() => {
+    const filtered =
+      projectFilter === "all" ? t.entries : t.entries.filter((e) => e.projectId === Number(projectFilter));
+    const firstEntry = filtered.reduce((a, e) => Math.min(a, e.startAt), minute);
+    const from = rangeStart(range, minute, firstEntry);
+    const days = Math.max(1, Math.round((startOfDay(minute) - from) / 86_400_000) + 1);
+    return { filtered, from, days, inRange: filtered.filter((e) => entryEnd(e, minute) > from) };
+  }, [t.entries, range, projectFilter, minute]);
+
+  const single = t.projects.find((p) => String(p.id) === projectFilter);
+
+  const projectItems = [
+    { value: "all", label: "All projects" },
+    ...t.projects.map((p) => ({ value: String(p.id), label: p.name })),
+  ];
 
   return (
     <div className="grid gap-6">
-      {byDay.map(([day, list]) => (
-        <section className="rounded-2xl border border-shell-border bg-shell px-0.5 pb-0.5" key={day}>
-          <div className="flex items-center justify-between px-3.5 py-2.5 text-sm">
-            <h2 className="font-semibold">{day}</h2>
-            <span className="text-muted-foreground tabular-nums">
-              {formatDuration(list.reduce((a, e) => a + ((e.endAt ?? Date.now()) - e.startAt), 0))}
-            </span>
-          </div>
-          <ul className="divide-y divide-border rounded-[13px] border border-table-card-border bg-table-card shadow-table-card">
-            {list.map((e) => {
-              const p = projects.find((x) => x.id === e.projectId);
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <IconTabs onValueChange={(v) => update("range", v as string, "week")} value={range}>
+          <IconTabsList value={range}>
+            {(Object.keys(RANGES) as Range[]).map((key) => (
+              <IconTabsTrigger
+                icon={<HugeiconsIcon className="size-3.5" icon={RANGES[key].icon} strokeWidth={2} />}
+                key={key}
+                value={key}
+              >
+                {RANGES[key].label}
+              </IconTabsTrigger>
+            ))}
+          </IconTabsList>
+        </IconTabs>
+
+        <Select
+          items={projectItems}
+          onValueChange={(v) => update("project", (v as string) ?? "all", "all")}
+          value={projectFilter}
+        >
+          <SelectTrigger className="min-w-44" size="sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {projectItems.map((item) => {
+              const p = t.projects.find((x) => String(x.id) === item.value);
               return (
-                <li className="group/entry flex items-center gap-3 px-3.5 py-2.5 text-sm" key={e.id}>
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p?.color }} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{p?.name ?? "Deleted project"}</span>
-                  <span className="text-muted-foreground tabular-nums">
-                    {timeFormat.format(e.startAt)} – {e.endAt ? timeFormat.format(e.endAt) : "now"}
-                  </span>
-                  <span className="w-16 text-right font-medium tabular-nums">
-                    {formatDuration((e.endAt ?? Date.now()) - e.startAt)}
-                  </span>
-                  <Button
-                    aria-label="Delete entry"
-                    className="opacity-0 group-hover/entry:opacity-100 focus-visible:opacity-100"
-                    disabled={!e.endAt}
-                    onClick={() => void remove(e.id)}
-                    size="icon-xs"
-                    variant="ghost-muted"
-                  >
-                    <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
-                  </Button>
-                </li>
+                <SelectItem key={item.value} value={item.value}>
+                  {p && <span className="size-2 rounded-full" style={{ backgroundColor: p.color }} />}
+                  {item.label}
+                </SelectItem>
               );
             })}
-          </ul>
-        </section>
-      ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {data.inRange.length === 0 ? (
+        <Alert variant="default">
+          <AlertTitle>No time tracked in this range</AlertTitle>
+          <AlertDescription>Try a longer range or another project.</AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          <ActivityPanel
+            compare={range !== "all"}
+            days={data.days}
+            entries={data.filtered}
+            from={data.from}
+            key={`${range}-${projectFilter}`}
+            now={minute}
+            projects={t.projects}
+            rangeLabel={RANGES[range].long}
+            single={single}
+          />
+          <EntryList entries={data.inRange} hideProject={!!single} onDelete={t.deleteEntry} projects={t.projects} />
+        </>
+      )}
     </div>
   );
 }

@@ -14,7 +14,10 @@ import { Input } from "@/components/input/components/input";
 import { PROJECT_COLORS } from "@/lib/format";
 
 type ProjectDialogProps = {
-  trigger: ReactElement;
+  /** Omit when opening the dialog from elsewhere, e.g. a menu item, with `open`. */
+  trigger?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   submitLabel: string;
   initialName?: string;
@@ -29,18 +32,28 @@ export function ProjectDialog({
   initialName = "",
   initialColor = PROJECT_COLORS[0],
   onSubmit,
+  open: controlledOpen,
+  onOpenChange,
 }: ProjectDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const [prevOpen, setPrevOpen] = useState(open);
   const [name, setName] = useState(initialName);
   const [color, setColor] = useState(initialColor);
   const [saving, setSaving] = useState(false);
 
-  function handleOpenChange(next: boolean) {
-    if (next) {
+  // Reset the form whenever the dialog opens, however it was opened.
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
       setName(initialName);
       setColor(initialColor);
     }
-    setOpen(next);
+  }
+
+  function setOpen(next: boolean) {
+    setOwnOpen(next);
+    onOpenChange?.(next);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -53,8 +66,8 @@ export function ProjectDialog({
   }
 
   return (
-    <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogTrigger render={trigger} />
+    <Dialog onOpenChange={setOpen} open={open}>
+      {trigger && <DialogTrigger render={trigger} />}
       <DialogContent>
         <form className="grid gap-5" onSubmit={handleSubmit}>
           <DialogHeader>
