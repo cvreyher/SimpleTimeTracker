@@ -2,19 +2,21 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Simple Time Tracker",
   "version": "0.1.0",
-  "identifier": "com.tauri.dev",
+  "identifier": "com.simpletimetracker.app",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
     "beforeDevCommand": "pnpm dev",
-    "beforeBuildCommand": "pnpm build"
+    "beforeBuildCommand": "pnpm build:sidecar && pnpm build"
   },
   "app": {
     "windows": [
       {
         "title": "Simple Time Tracker",
-        "width": 800,
-        "height": 600,
+        "width": 960,
+        "height": 720,
+        "minWidth": 520,
+        "minHeight": 480,
         "resizable": true,
         "fullscreen": false
       }
@@ -26,15 +28,13 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "externalBin": ["binaries/timetracker-server"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ],
-    "android": {
-      "debugApplicationIdSuffix": ".debug"
-    }
+    ]
   }
 }
