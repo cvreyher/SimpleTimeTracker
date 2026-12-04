@@ -2,6 +2,7 @@ import { createHashRouter, Navigate, Outlet, RouterProvider, useLocation } from 
 
 import { Toaster } from "@/components/sonner/components/sonner";
 import { FloatingNav } from "@/components/tracker/floating-nav";
+import { UpdateDialog } from "@/components/tracker/update-dialog";
 import { TrackerProvider, useTrackerContext } from "@/hooks/tracker-context";
 import { HistoryPage } from "@/pages/history-page";
 import { StatsPage } from "@/pages/stats-page";
@@ -69,6 +70,7 @@ export default function App() {
     <TrackerProvider>
       <RouterProvider router={router} />
       <Toaster position="top-center" />
+      <UpdateDialog />
     </TrackerProvider>
   );
 }

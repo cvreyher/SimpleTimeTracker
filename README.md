@@ -1,32 +1,50 @@
-# React + TypeScript + Vite
+# Simple Time Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A small desktop app for tracking time per project: one click to start, one to stop, plus statistics per project. Built with Tauri, React and a local Hono server. All data stays on your computer.
 
-Currently, two official plugins are available:
+## Download
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Get the installer for your system from the [latest release](https://github.com/cvreyher/SimpleTimeTracker/releases/latest):
 
-## React Compiler
+| System | File |
+| --- | --- |
+| macOS (Apple Silicon) | `Simple.Time.Tracker_<version>_aarch64.dmg` |
+| macOS (Intel) | `Simple.Time.Tracker_<version>_x64.dmg` |
+| Windows | `Simple.Time.Tracker_<version>_x64-setup.exe` |
+| Linux | `.AppImage`, `.deb` or `.rpm` |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The app checks for a new version on every start and updates itself.
 
-## Expanding the Oxlint configuration
+The builds are not code-signed yet:
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+- **macOS:** if macOS reports the app as damaged, run `xattr -cr "/Applications/Simple Time Tracker.app"` once.
+- **Windows:** in the SmartScreen warning, choose "More info" → "Run anyway".
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Where the data lives
+
+| System | Folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/com.simpletimetracker.app` |
+| Windows | `%APPDATA%\com.simpletimetracker.app` |
+| Linux | `~/.local/share/com.simpletimetracker.app` |
+
+## Development
+
+Needs Node, pnpm and Rust.
+
+```sh
+pnpm install
+pnpm tauri:dev      # desktop app
+pnpm dev:web        # browser only: local server + Vite
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Releasing
+
+1. Bump `version` in `src-tauri/tauri.conf.json` (and `package.json`).
+2. Push to the `prod` branch.
+
+GitHub Actions builds macOS, Windows and Linux and publishes release `v<version>` with the signed update manifest `latest.json`. Installed apps pick it up on their next start.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party licenses are listed in [LICENSES.txt](LICENSES.txt).

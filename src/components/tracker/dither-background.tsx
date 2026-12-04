@@ -19,7 +19,9 @@ type DitherBackgroundProps = {
 export function DitherBackground({ color, className, cell = 7, active = false }: DitherBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(active);
-  activeRef.current = active;
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -65,11 +67,11 @@ export function DitherBackground({ color, className, cell = 7, active = false }:
           // Denser towards the bottom, thinner behind the centered text.
           const dx = (nx - 0.5) / 0.32;
           const dy = (ny - 0.42) / 0.38;
-          const calm = Math.exp(-(dx * dx + dy * dy)) * 0.55;
-          const level = 0.18 + ny * 0.45 + wave * 0.22 - calm + boost;
+          const calm = Math.exp(-(dx * dx + dy * dy)) * 0.6;
+          const level = -0.12 + ny * 0.55 + wave * 0.5 - calm + boost;
 
           if (level > BAYER_4[(y & 3) * 4 + (x & 3)]) {
-            ctx!.globalAlpha = Math.min(0.55, 0.12 + level * 0.35);
+            ctx!.globalAlpha = Math.min(0.6, 0.1 + level * 0.45);
             ctx!.fillRect(x * cell, y * cell, dot, dot);
           }
         }

@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 
 import { MarketingButton } from "@/components/marketing-button";
 import type { Project, ProjectStats } from "@/lib/api";
-import { formatClock, formatDuration, formatRelative } from "@/lib/format";
+import { formatClock, formatDuration, formatRelative, shade } from "@/lib/format";
 
 import { DitherBackground } from "./dither-background";
 
@@ -36,7 +36,7 @@ export function ProjectHero({ project, stats, runningMs, onStart, onStop }: Proj
         } as CSSProperties
       }
     >
-      <DitherBackground active={isRunning} color={`color-mix(in oklab, ${project.color} 70%, white)`} />
+      <DitherBackground active={isRunning} color={shade(project.color, 0.3)} />
 
       <div className="relative flex flex-col items-center gap-4">
         <h2 className="max-w-[18ch] text-4xl leading-[1.05] font-medium tracking-[-0.03em] text-balance sm:text-5xl">

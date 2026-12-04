@@ -31,10 +31,24 @@ const outDir = join(root, "src-tauri", "binaries");
 const outFile = join(outDir, `timetracker-server-${triple}${ext}`);
 mkdirSync(outDir, { recursive: true });
 
-const bun = join(root, "node_modules", ".bin", process.platform === "win32" ? "bun.exe" : "bun");
+// The bun package's postinstall puts the native binary here on every OS
+// (node_modules/.bin only has shell/cmd shims on Windows).
+const bun = join(root, "node_modules", "bun", "bin", "bun.exe");
+// The metafile tells scripts/generate-licenses.mjs which packages are compiled in.
+const metafile = join(root, "node_modules", ".cache", "licenses", "server-meta.json");
+mkdirSync(dirname(metafile), { recursive: true });
 execFileSync(
   bun,
-  ["build", join(root, "server", "index.ts"), "--compile", "--minify", `--target=${bunTarget}`, "--outfile", outFile],
+  [
+    "build",
+    join(root, "server", "index.ts"),
+    "--compile",
+    "--minify",
+    `--target=${bunTarget}`,
+    `--metafile=${metafile}`,
+    "--outfile",
+    outFile,
+  ],
   { stdio: "inherit" },
 );
 console.log(`Sidecar built: ${outFile}`);

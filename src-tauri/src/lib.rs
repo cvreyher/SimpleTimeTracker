@@ -14,6 +14,14 @@ fn api_url(backend: tauri::State<'_, Backend>) -> String {
   backend.url.clone()
 }
 
+// Called before an update is installed so the installer can replace the sidecar binary.
+#[tauri::command]
+fn stop_backend(backend: tauri::State<'_, Backend>) {
+  if let Some(child) = backend.child.lock().unwrap().take() {
+    let _ = child.kill();
+  }
+}
+
 fn free_port() -> u16 {
   TcpListener::bind("127.0.0.1:0")
     .and_then(|l| l.local_addr())
@@ -25,7 +33,11 @@ fn free_port() -> u16 {
 pub fn run() {
   let app = tauri::Builder::default()
     .plugin(tauri_plugin_shell::init())
+    .plugin(tauri_plugin_process::init())
     .setup(|app| {
+      #[cfg(desktop)]
+      app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()
@@ -70,7 +82,7 @@ pub fn run() {
       });
       Ok(())
     })
-    .invoke_handler(tauri::generate_handler![api_url])
+    .invoke_handler(tauri::generate_handler![api_url, stop_backend])
     .build(tauri::generate_context!())
     .expect("error while building tauri application");
 

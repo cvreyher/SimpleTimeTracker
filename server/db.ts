@@ -1,19 +1,9 @@
 import { Database } from "bun:sqlite";
 import { join } from "node:path";
 
-export type Project = {
-  id: number;
-  name: string;
-  color: string;
-  createdAt: number;
-};
+import type { Entry, Project } from "./types";
 
-export type Entry = {
-  id: number;
-  projectId: number;
-  startAt: number;
-  endAt: number | null;
-};
+export type { Entry, Project };
 
 export function openDb(dataDir: string) {
   const db = new Database(join(dataDir, "timetracker.sqlite"), { create: true, strict: true });

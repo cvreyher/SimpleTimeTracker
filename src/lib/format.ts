@@ -27,6 +27,19 @@ export function formatRelative(t: number | null) {
   return `${d}d ago`;
 }
 
+/** Mixes a #rrggbb color with white (amount > 0) or black (amount < 0). */
+export function shade(hex: string, amount: number) {
+  const target = amount > 0 ? 255 : 0;
+  const a = Math.abs(amount);
+  const channels = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(c + (target - c) * a)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
 export const PROJECT_COLORS = [
   "#3b82f6",
   "#22c55e",

@@ -1,0 +1,15 @@
+The files in src/components/ (alert, button, card, dialog, edge-light,
+icon-tabs, input, kbd, marketing-button, metric-panel, radio-group, shimmer,
+sonner, status-badge, table, tooltip, typography) come from the Notra UI
+shadcn registry (https://ui.usenotra.com, registry "@notra") by Notra
+(https://github.com/usenotra). Some were modified for this app.
+
+Source: https://github.com/usenotra/notra (apps/ui, packages/ui)
+License: The registry items carry no license field. The usenotra/notra
+repository they are published from is licensed under the GNU Affero General
+Public License v3.0 (AGPL-3.0). Until Notra states a different license for
+the registry components, treat them as AGPL-3.0:
+https://www.gnu.org/licenses/agpl-3.0.txt
+
+The files in src/components/ui/ come from shadcn/ui
+(https://github.com/shadcn-ui/ui), MIT License, Copyright (c) 2023 shadcn.

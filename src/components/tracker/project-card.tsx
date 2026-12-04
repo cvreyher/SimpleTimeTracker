@@ -12,28 +12,26 @@ import {
 import type { Project, ProjectStats } from "@/lib/api";
 import { formatDuration, formatRelative } from "@/lib/format";
 
+import { ProjectHero } from "./project-hero";
+
 type ProjectCardProps = {
   project: Project;
   stats: ProjectStats | undefined;
-  isRunning: boolean;
+  runningMs: number | null;
+  onStart: () => void;
+  onStop: () => void;
 };
 
-export function ProjectCard({ project, stats, isRunning }: ProjectCardProps) {
+export function ProjectCard({ project, stats, runningMs, onStart, onStop }: ProjectCardProps) {
   const max = Math.max(1, ...(stats?.daily.map((d) => d.ms) ?? [0]));
 
   return (
     <MetricPanel>
-      <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-3">
-        <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
-        <h2 className="truncate font-semibold tracking-tight">{project.name}</h2>
-        {isRunning && (
-          <span className="text-xs font-medium" style={{ color: project.color }}>
-            ● running
-          </span>
-        )}
+      <div className="pt-0.5">
+        <ProjectHero onStart={onStart} onStop={onStop} project={project} runningMs={runningMs} stats={stats} />
       </div>
 
-      <MetricPanelGrid columns={4} variant="tiles">
+      <MetricPanelGrid columns={4}>
         <MetricPanelItem>
           <MetricPanelLabel>Today</MetricPanelLabel>
           <MetricPanelContent>
@@ -67,7 +65,7 @@ export function ProjectCard({ project, stats, isRunning }: ProjectCardProps) {
         <MetricPanelChartHeader>
           <MetricPanelChartTitle>Last 14 days</MetricPanelChartTitle>
           <span className="text-xs text-muted-foreground">
-            {stats?.daysWorked ?? 0} days worked · last {formatRelative(stats?.lastWorkedAt ?? null)}
+            {stats?.daysWorked ?? 0} {stats?.daysWorked === 1 ? "day" : "days"} worked · last {formatRelative(stats?.lastWorkedAt ?? null)}
           </span>
         </MetricPanelChartHeader>
         <div className="flex h-20 items-end gap-1">

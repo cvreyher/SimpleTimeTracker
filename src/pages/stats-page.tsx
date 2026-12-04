@@ -8,10 +8,12 @@ import {
 } from "@/components/metric-panel/components/metric-panel";
 import { ProjectCard } from "@/components/tracker/project-card";
 import { useTrackerContext } from "@/hooks/tracker-context";
+import { useNow } from "@/hooks/use-tracker";
 import { formatDuration } from "@/lib/format";
 
 export function StatsPage() {
-  const { projects, stats, running } = useTrackerContext();
+  const { projects, stats, running, start, stop } = useTrackerContext();
+  const now = useNow(running !== null);
   const sum = (key: "todayMs" | "weekMs" | "totalMs") => stats.reduce((a, s) => a + s[key], 0);
   const sessions = stats.reduce((a, s) => a + s.sessions, 0);
 
@@ -51,9 +53,11 @@ export function StatsPage() {
       ) : (
         projects.map((p) => (
           <ProjectCard
-            isRunning={running?.projectId === p.id}
             key={p.id}
+            onStart={() => void start(p)}
+            onStop={() => void stop()}
             project={p}
+            runningMs={running?.projectId === p.id ? now - running.startAt : null}
             stats={stats.find((s) => s.projectId === p.id)}
           />
         ))

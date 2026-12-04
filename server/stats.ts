@@ -1,17 +1,4 @@
-import type { Entry, Project } from "./db";
-
-export type ProjectStats = {
-  projectId: number;
-  totalMs: number;
-  todayMs: number;
-  weekMs: number;
-  sessions: number;
-  avgSessionMs: number;
-  daysWorked: number;
-  lastWorkedAt: number | null;
-  /** Milliseconds per day for the last 14 days, oldest first. */
-  daily: { date: string; ms: number }[];
-};
+import type { Entry, Project, ProjectStats } from "./types";
 
 const DAY = 86_400_000;
 

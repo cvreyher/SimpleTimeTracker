@@ -1,0 +1,126 @@
+name: Release
+
+# Every push to `prod` builds the app for macOS, Windows and Linux and publishes
+# a GitHub release named after the version in src-tauri/tauri.conf.json.
+# Bump that version before pushing, otherwise the existing release is updated.
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.release.outputs.result }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create draft release
+        id: release
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { version } = require('./src-tauri/tauri.conf.json');
+            const tag = `v${version}`;
+            const { data: releases } = await github.rest.repos.listReleases({ ...context.repo, per_page: 100 });
+            const existing = releases.find((r) => r.tag_name === tag);
+            if (existing) {
+              if (!existing.draft) {
+                core.warning(`Release ${tag} is already published. Bump the version in tauri.conf.json to ship an update.`);
+              }
+              return existing.id;
+            }
+            const { data } = await github.rest.repos.createRelease({
+              ...context.repo,
+              tag_name: tag,
+              target_commitish: context.sha,
+              name: `Simple Time Tracker ${tag}`,
+              body: [
+                'Download the installer for your system below.',
+                '',
+                '- **macOS (Apple Silicon):** `*_aarch64.dmg`',
+                '- **macOS (Intel):** `*_x64.dmg`',
+                '- **Windows:** `*_x64-setup.exe` (or `.msi`)',
+                '- **Linux:** `.AppImage`, `.deb` or `.rpm`',
+                '',
+                'Installed apps update themselves on the next start.',
+              ].join('\n'),
+              draft: true,
+            });
+            return data.id;
+
+  build:
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.target }}
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          tagName: v__VERSION__
+          args: --target ${{ matrix.target }}
+          retryAttempts: 2
+
+  publish-release:
+    needs: [create-release, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish release
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.repos.updateRelease({
+              ...context.repo,
+              release_id: Number('${{ needs.create-release.outputs.release_id }}'),
+              draft: false,
+              make_latest: 'true',
+            });

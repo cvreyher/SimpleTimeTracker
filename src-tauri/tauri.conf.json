@@ -7,7 +7,7 @@
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
     "beforeDevCommand": "pnpm dev",
-    "beforeBuildCommand": "pnpm build:sidecar && pnpm build"
+    "beforeBuildCommand": "pnpm build:sidecar && pnpm build && pnpm build:licenses"
   },
   "app": {
     "windows": [
@@ -28,7 +28,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "externalBin": ["binaries/timetracker-server"],
+    "resources": { "../LICENSES.txt": "LICENSES.txt" },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -36,5 +38,16 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJGRjY2Q0JBMjNEQUU5QjUKUldTMTZkb2p1bXoydi9iQ1l0ZnJhelA2UFFnTS8ydVhOb3VtbkgxM1FCSGR1anE3cWoxRlp1YkQK",
+      "endpoints": [
+        "https://github.com/cvreyher/SimpleTimeTracker/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

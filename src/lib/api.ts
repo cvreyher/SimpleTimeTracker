@@ -1,5 +1,4 @@
-import type { Entry, Project } from "../../server/db";
-import type { ProjectStats } from "../../server/stats";
+import type { Entry, Project, ProjectStats } from "../../server/types";
 
 export type { Entry, Project, ProjectStats };
 
